@@ -1,5 +1,21 @@
 <?= $this->extend("layout/default"); ?>
 <?= $this->section("mainContent"); ?>
+<?php
+$variantData = array_map(static fn($row) => [
+    'id' => (int) $row->variant_no,
+    'model' => $row->variant_model,
+    'image' => 'uploads/img/variants/' . $row->variant_filename,
+    'showPrice' => (bool) $row->variant_isshowprice,
+    'price' => $row->variant_isshowprice ? number_format((float) $row->variant_price) : '',
+    'priceMonth' => $row->variant_isshowprice ? number_format((float) $row->variant_price_month) : '',
+    'colors' => array_map(static fn($asset) => [
+        'name' => $asset['color_title'],
+        'hex' => $asset['color_hex_value'],
+        'image' => 'uploads/img/variants/' . $asset['variant_filename'],
+    ], $row->assets),
+], $variants);
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+?>
 
 <section class="relative bg-black text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
@@ -7,16 +23,18 @@
     </div>
 </section>
 
-<div x-data="vehiclePage()">
+<div x-data='vehiclePage(<?= json_encode($variantData, $jsonFlags) ?>, <?= (int) $cc->variant_no ?>)'>
     <!-- Main Layout -->
-    <main class="flex-1 max-w-7xl mx-auto px-6 md:px-8 py-16 md:py-20">
-        <div x-data="{ activeImage: 'uploads/img/variants/<?= $cc->variant_filename ?>', isLoading: true}"
+    <main id="vehicle-overview" class="scroll-mt-20 flex-1 max-w-7xl mx-auto px-6 md:px-8 py-16 md:py-20">
+        <div x-data="variantViewer(findVariant(selectedId))"
+            @variant-selected.window="show($event.detail.variant, $event.detail.colorIndex)"
             class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start lg:items-center">
             <!-- Left: Vehicle Image -->
             <div class="w-full flex justify-center">
                 <div class="w-full max-w-4xl aspect-21/9 lg:aspect-video flex justify-center items-center">
-                    <img @load="isLoading = false" x-cloak x-show="!isLoading" :src="activeImage"
-                        class="w-full h-full object-contain" alt="" />
+                    <img @load="isLoading = false" @error="$el.src.endsWith('no-vehicle.webp') ? isLoading = false : $el.src = 'static/no-vehicle.webp'" x-cloak x-show="!isLoading" :src="image"
+                        :alt="`<?= esc($cc->vehicle_title, 'attr') ?> ${variant.model} ${colorName}`"
+                        class="w-full h-full object-contain" />
                     <div x-show="isLoading"
                         class="m-auto animate-spin inline-block size-8 border-3 border-current border-t-transparent rounded-[999px] text-primary"
                         role="status" aria-label="loading">
@@ -32,13 +50,19 @@
                     <p class="text-xs tracking-widest text-gray-500 mb-3">
                         EXPLORE COLORS*
                     </p>
-                    <div class="flex justify-center lg:justify-start gap-3">
-                        <?php foreach ($cc->assets as $asset): ?>
-                            <button
-                                @click="activeImage = 'uploads/img/variants/<?= $asset['variant_filename'] ?>'; isLoading: true;"
-                                style="background-color: <?= $asset['color_hex_value'] ?>;"
-                                class="w-8 h-8 rounded-full border hover:scale-95"></button>
-                        <?php endforeach; ?>
+                    <div class="flex flex-wrap justify-center lg:justify-start gap-4">
+                        <template x-for="(color, index) in variant.colors" :key="color.image">
+                            <button type="button" @click="pickColor(index)" :title="color.name" :aria-label="color.name"
+                                :aria-pressed="index === colorIndex" :style="{ backgroundColor: color.hex }"
+                                :class="index === colorIndex ? 'scale-125 ring-1 ring-gray-400 ring-offset-2' : 'hover:scale-110'"
+                                class="size-8 cursor-pointer rounded-full border border-gray-300 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2"></button>
+                        </template>
+                    </div>
+                    <!-- Selected color name: re-created on every change so the animation replays -->
+                    <div class="mt-3 min-h-5 text-sm font-medium text-gray-800" aria-live="polite">
+                        <template x-for="name in [colorName]" :key="`${variant.id}-${colorIndex}`">
+                            <p x-text="name" class="motion-safe:animate-[color-name-in_0.3s_ease-out]"></p>
+                        </template>
                     </div>
                 </div>
 
@@ -47,27 +71,21 @@
                     <h1 class="text-2xl font-semibold tracking-tight">
                         <?= $cc->vehicle_title ?>
                     </h1>
-                    <p class="text-sm text-gray-500 mt-1">Variant / Trim Description</p>
+                    <p class="text-sm text-gray-500 mt-1" x-text="variant.model"><?= esc($cc->variant_model) ?></p>
                 </div>
 
-                <?php if ($cc->variant_isshowprice): ?>
-                    <!-- Pricing -->
-                    <div class="space-y-1">
-                        <p class="text-xs tracking-widest text-gray-500">STARTS AT</p>
-                        <p class="text-3xl font-semibold">
-                            PHP <?= number_format($cc->variant_price) ?><span class="text-sm font-normal">*</span>
-                            <span class="text-sm text-gray-500">MSRP</span>
-                        </p>
-                        <p class="text-sm text-gray-600">PHP <?= number_format($cc->variant_price_month) ?>* / mo</p>
-                    </div>
-                <?php endif ?>
+                <!-- Pricing -->
+                <div class="space-y-1" x-show="variant.showPrice" x-cloak>
+                    <p class="text-xs tracking-widest text-gray-500">STARTS AT</p>
+                    <p class="text-3xl font-semibold">
+                        PHP <span x-text="variant.price"></span><span class="text-sm font-normal">*</span>
+                        <span class="text-sm text-gray-500">MSRP</span>
+                    </p>
+                    <p class="text-sm text-gray-600">PHP <span x-text="variant.priceMonth"></span>* / mo</p>
+                </div>
 
                 <!-- Disclaimer -->
                 <div class="text-xs text-gray-400 leading-relaxed">
-                    <p>
-                        * Computations are estimates only. Pricing and availability may
-                        vary by variant.
-                    </p>
                     <p class="mt-2">
                         * Vehicle image shown may not reflect actual unit.
                     </p>
@@ -104,53 +122,79 @@
             </p>
         </div>
 
-        <!-- Variant Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
-            <!-- Card -->
-            <?php foreach ($variants as $row): ?>
-                <div x-data="{ activeImage: 'uploads/img/variants/<?= $row->variant_filename ?>', isLoading: true}"
-                    class="space-y-4">
-                    <div class="w-full max-w-4xl aspect-21/9 lg:aspect-video flex justify-center items-center">
-                        <img @load="isLoading = false" x-cloak x-show="!isLoading" :src="activeImage"
-                            class="w-full h-full object-contain" alt="" />
-                        <div x-show="isLoading"
-                            class="m-auto animate-spin inline-block size-8 border-3 border-current border-t-transparent rounded-[999px] text-primary"
-                            role="status" aria-label="loading">
-                            <span class="sr-only">Loading...</span>
+        <!-- Variant Carousel -->
+        <div x-data="variantSlider()" role="region" aria-roledescription="carousel" aria-label="Variants">
+            <div x-ref="track" @scroll.debounce.50ms="update()"
+                class="relative flex snap-x snap-mandatory justify-center-safe gap-6 overflow-x-auto pb-1 motion-safe:scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <!-- Card -->
+                <?php foreach ($variants as $row): ?>
+                    <div x-data="variantViewer(findVariant(<?= (int) $row->variant_no ?>))"
+                        :class="selectedId === variant.id ? 'border-red-600' : 'border-gray-200'"
+                        class="flex w-full shrink-0 snap-start flex-col gap-4 rounded-xl border p-4 transition-colors duration-300 sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]">
+                        <div @click="selectVariant(variant, colorIndex)"
+                            @keydown.enter="selectVariant(variant, colorIndex)" @keydown.space.prevent="selectVariant(variant, colorIndex)"
+                            role="button" tabindex="0" :aria-label="`Show ${variant.model} at the top`"
+                            :aria-pressed="selectedId === variant.id"
+                            class="w-full max-w-4xl aspect-21/9 lg:aspect-video flex cursor-pointer justify-center items-center">
+                            <img @load="isLoading = false" @error="$el.src.endsWith('no-vehicle.webp') ? isLoading = false : $el.src = 'static/no-vehicle.webp'" x-cloak x-show="!isLoading" :src="image"
+                                :alt="`<?= esc($cc->vehicle_title, 'attr') ?> ${variant.model} ${colorName}`"
+                                class="w-full h-full object-contain" />
+                            <div x-show="isLoading"
+                                class="m-auto animate-spin inline-block size-8 border-3 border-current border-t-transparent rounded-[999px] text-primary"
+                                role="status" aria-label="loading">
+                                <span class="sr-only">Loading...</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="flex justify-center items-center lg:justify-start gap-3">
-                        <span class="text-xs text-primary-700">Available in</span>
-                        <?php foreach ($row->assets as $asset): ?>
-                            <button @click="activeImage = 'uploads/img/variants/<?= $asset['variant_filename'] ?>'; isLoading = true"
-                                style="background-color: <?= $asset['color_hex_value'] ?>;"
-                                class="w-4 h-4 rounded-full border"></button>
+                        <div class="flex flex-wrap justify-center items-center lg:justify-start gap-3">
+                            <span class="text-xs text-primary-700">Available in</span>
+                            <template x-for="(color, index) in variant.colors" :key="color.image">
+                                <button type="button" @click="pickColor(index)" :title="color.name" :aria-label="color.name"
+                                    :aria-pressed="index === colorIndex" :style="{ backgroundColor: color.hex }"
+                                    :class="index === colorIndex ? 'scale-125 ring-1 ring-gray-400 ring-offset-2' : 'hover:scale-110'"
+                                    class="size-5 cursor-pointer rounded-full border border-gray-300 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2"></button>
+                            </template>
+                        </div>
+
+                        <div>
+                            <h4 class="font-bold text-xl"><?= $row->variant_model ?></h4>
+                            <?php if ($row->variant_isshowprice): ?>
+                                <!-- Price -->
+                                <p class="text-md text-gray-600">PHP <?= number_format($row->variant_price, 0) ?> MSRP</p>
+                                <p class="text-md text-gray-500">PHP <?= number_format($row->variant_price_month, 0) ?> / mo</p>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php foreach ($row->specifications as $spec): ?>
+                            <p class="text-sm md:text-black text-gray-800 leading-relaxed">
+                                <span class="font-bold"><?= $spec['scat_title'] ?>:</span>
+                                <?= $spec['vs_value'] ?>
+                            </p>
                         <?php endforeach; ?>
+
+                        <button type="button" @click='showSpecs(variant.model, <?= json_encode($row->fullSpecifications, $jsonFlags) ?>)'
+                            class="self-start text-sm font-semibold text-red-600 hover:underline">
+                            Full specs →
+                        </button>
                     </div>
+                <?php endforeach; ?>
+            </div>
 
-                    <div>
-                        <h4 class="font-bold text-xl"><?= $row->variant_model ?></h4>
-                        <?php if ($row->variant_isshowprice): ?>
-                            <!-- Price -->
-                            <p class="text-md text-gray-600">PHP <?= number_format($row->variant_price, 0) ?> MSRP</p>
-                            <p class="text-md text-gray-500">PHP <?= number_format($row->variant_price_month, 0) ?> / mo</p>
-                        <?php endif; ?>
-                    </div>
-
-                    <?php foreach ($row->specifications as $spec): ?>
-                        <p class="text-sm md:text-black text-gray-800 leading-relaxed">
-                            <span class="font-bold"><?= $spec['scat_title'] ?>:</span>
-                            <?= $spec['vs_value'] ?>
-                        </p>
-                    <?php endforeach; ?>
-
-                    <button type="button" @click='showAccordionModal(<?= json_encode($row->fullSpecifications) ?>)'
-                        class="text-sm font-semibold text-red-600 hover:underline">
-                        Full specs →
-                    </button>
-                </div>
-            <?php endforeach; ?>
+            <!-- Arrows: only shown when there are more cards than fit -->
+            <div class="mt-8 flex justify-center gap-3" x-show="!(atStart && atEnd)" x-cloak>
+                <button type="button" @click="slide(-1)" :disabled="atStart" aria-label="Previous variants"
+                    class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-gray-300 text-gray-800 transition-colors hover:border-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 disabled:cursor-default disabled:opacity-30 disabled:hover:border-gray-300">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6" />
+                    </svg>
+                </button>
+                <button type="button" @click="slide(1)" :disabled="atEnd" aria-label="Next variants"
+                    class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-gray-300 text-gray-800 transition-colors hover:border-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 disabled:cursor-default disabled:opacity-30 disabled:hover:border-gray-300">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
     </section>
@@ -190,7 +234,7 @@
                                         <span class="self-center text-4xl text-foreground transition duration-700">First slide</span>
                                     </div> -->
                                     <img class="w-full h-full object-cover transition-transform duration-500 rounded"
-                                        src="/img/gallery/<?= $photo->variant_filename ?>"
+                                        src="/img/gallery/<?= $photo->variant_filename ?>" onerror="this.onerror=null; this.src='/static/no-vehicle.webp'"
                                         alt="Dashboard and steering wheel" loading="lazy" />
                                 </div>
                             <?php endforeach ?>
@@ -233,7 +277,7 @@
                                     <div class="flex justify-center items-center text-center size-full bg-surface p-2">
                                         <!-- <span class="text-xs text-foreground transition duration-700">First slide</span> -->
                                         <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 rounded"
-                                            src="/img/gallery/<?= $photo->variant_filename ?>"
+                                            src="/img/gallery/<?= $photo->variant_filename ?>" onerror="this.onerror=null; this.src='/static/no-vehicle.webp'"
                                             alt="Dashboard and steering wheel" loading="lazy" />
                                     </div>
                                 </div>
@@ -254,96 +298,100 @@
     </span>
 
     <!-- Contact form -->
-    <div id="vehicle-contact-form"
-        class="mb-6 mx-4 sm:mx-auto w-auto sm:w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
-        <h3 class="text-slate-800 font-semibold text-xl text-center uppercase tracking-wider mb-6">
-            Inquire About This Vehicle
-        </h3>
-        <form @submit.prevent="onSubmitContact($event)" class="space-y-5" action="#" method="post">
-            <?= csrf_field('csrf_field') ?>
-            <input type="hidden" name="vehicle" value="<?= $cc->vehicle_no ?>">
-            <div class="grid sm:grid-cols-2 gap-5">
-                <div>
-                    <label for="contact-name" class="block text-sm font-medium text-slate-700 mb-1.5">Name</label>
-                    <input type="text" id="contact-name" name="name" required
-                        class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-800 placeholder-slate-400 focus:border-red-600 focus:ring-2 focus:ring-red-600 outline-none transition"
-                        placeholder="Your name" />
-                </div>
-                <div>
-                    <label for="contact-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
-                    <input type="email" id="contact-email" name="email" required
-                        class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-800 placeholder-slate-400 focus:border-red-600 focus:ring-2 focus:ring-red-600 outline-none transition"
-                        placeholder="you@example.com" />
-                </div>
+    <section id="vehicle-contact-form" class="max-w-7xl mx-auto scroll-mt-24 px-6 md:px-8 pt-8 pb-20"
+        aria-labelledby="inquiry-heading">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-5 lg:gap-16">
+            <div class="text-center lg:col-span-2 lg:text-left">
+                <h2 id="inquiry-heading" class="text-3xl md:text-4xl font-semibold tracking-tight">
+                    Inquire about the <?= esc($cc->vehicle_title) ?>
+                </h2>
+                <p class="mt-4 text-gray-600">
+                    Send us your details and questions, and our team will get back to you.
+                </p>
             </div>
-            <div>
-                <label for="contact-phone" class="block text-sm font-medium text-slate-700 mb-1.5">Phone</label>
-                <input type="tel" id="contact-phone" name="phone"
-                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-800 placeholder-slate-400 focus:border-red-600 focus:ring-2 focus:ring-red-600 outline-none transition"
-                    placeholder="+63 123 456 7890" />
-            </div>
-            <div>
-                <label for="contact-message" class="block text-sm font-medium text-slate-700 mb-1.5">Message</label>
-                <textarea id="contact-message" name="message" rows="4" required
-                    class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-slate-800 placeholder-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-500 outline-none transition resize-y"
-                    placeholder="How can we help?"></textarea>
-            </div>
-            <div class="lg:flex lg:justify-center">
-                <button type="submit"
-                    class="items-center w-full sm:w-auto px-8 py-3 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors">
-                    Send message
-                </button>
-            </div>
-        </form>
-    </div>
 
-    <!-- SweetAlert2 template: Preline accordion (popup uses customClass for container style) -->
-    <template id="swal-vehicles-accordion">
-        <swal-html>
-            <div class="hs-accordion-group">
-                <template x-for="(value, index) in $store.fullSpec">
-                    <div class="hs-accordion" :id="`hs-basic-heading-${index}`">
-                        <button
-                            class="hs-accordion-toggle hs-accordion-active:text-accent-600 px-6 py-3 inline-flex items-center gap-x-3 text-sm w-full font-semibold text-start text-gray-800 hover:text-gray-500 focus:outline-hidden focus:text-gray-500 rounded-lg disabled:opacity-50 disabled:pointer-events-none"
-                            aria-expanded="false" :aria-controls="`hs-basic-collapse-${index}`">
-                            <svg class="hs-accordion-active:hidden hs-accordion-active:text-accent-600 hs-accordion-active:group-hover:text-accent-600 block size-4 text-gray-600 group-hover:text-gray-500"
-                                xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path d="M5 12h14"></path>
-                                <path d="M12 5v14"></path>
-                            </svg>
-                            <svg class="hs-accordion-active:block hs-accordion-active:text-accent-600 hs-accordion-active:group-hover:text-accent-600 hidden size-4 text-gray-600 group-hover:text-gray-500"
-                                xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path d="M5 12h14"></path>
-                            </svg>
-                            <span x-text="index"></span>
-                        </button>
-                        <div :id="`hs-basic-collapse-${index}`"
-                            class="hs-accordion-content hidden w-full overflow-hidden transition-[height] duration-300"
-                            role="region" :aria-labelledby="`hs-basic-heading-${index}`">
-                            <template x-for="row in value">
-                                <div class="pb-4 px-6 flex justify-between">
-                                    <p x-text="row.spec_title" class="text-sm capitalize text-gray-600"></p>
-                                    <p x-text="row.vs_value" class="w-44 text-right text-sm text-gray-600"></p>
-                                </div>
-                            </template>
-                        </div>
+            <form @submit.prevent="onSubmitContact($event)" class="space-y-5 lg:col-span-3" action="#" method="post">
+                <?= csrf_field('csrf_field') ?>
+                <input type="hidden" name="vehicle" value="<?= $cc->vehicle_no ?>">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="contact-name" class="mb-1.5 block text-sm font-medium text-gray-700">Name</label>
+                        <input type="text" id="contact-name" name="name" autocomplete="name" required
+                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors hover:border-gray-400 focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                            placeholder="Your name" />
                     </div>
-                </template>
+                    <div>
+                        <label for="contact-email" class="mb-1.5 block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="contact-email" name="email" autocomplete="email" required
+                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors hover:border-gray-400 focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                            placeholder="you@example.com" />
+                    </div>
+                </div>
+                <div>
+                    <label for="contact-phone" class="mb-1.5 block text-sm font-medium text-gray-700">Phone <span class="font-normal text-gray-400">(optional)</span></label>
+                    <input type="tel" id="contact-phone" name="phone" autocomplete="tel"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors hover:border-gray-400 focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                        placeholder="+63 912 345 6789" />
+                </div>
+                <div>
+                    <label for="contact-message" class="mb-1.5 block text-sm font-medium text-gray-700">Message</label>
+                    <textarea id="contact-message" name="message" rows="5" required
+                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors hover:border-gray-400 focus:border-gray-900 focus:ring-1 focus:ring-gray-900 resize-y"
+                        placeholder="How can we help?"></textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit"
+                        class="w-full cursor-pointer rounded-lg bg-red-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 sm:w-auto">
+                        Send message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Specifications dialog: only the list scrolls, header stays in place -->
+    <dialog id="spec-dialog" x-ref="specDialog" @click.self="$el.close()" aria-labelledby="spec-dialog-title"
+        class="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-xl bg-white p-0 text-gray-900 backdrop:bg-black/60 open:flex">
+        <header class="flex shrink-0 items-start justify-between gap-4 border-b border-gray-200 px-6 py-5">
+            <div>
+                <p class="text-xs tracking-widest text-gray-500">SPECIFICATIONS</p>
+                <h2 id="spec-dialog-title" class="mt-1 text-xl font-semibold tracking-tight">
+                    <?= esc($cc->vehicle_title) ?> <span x-text="specsTitle"></span>
+                </h2>
             </div>
-        </swal-html>
-        <swal-footer>
-            <div class="flex justify-end gap-x-2">
-                <button @click="$store.Swal.close()" type="button"
-                    class="py-2 px-4 inline-flex items-center gap-x-1.5 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors duration-150">
-                    Close
-                </button>
-            </div>
-        </swal-footer>
-    </template>
+            <button type="button" @click="$refs.specDialog.close()" aria-label="Close"
+                class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-300 transition-colors hover:border-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+            </button>
+        </header>
+
+        <div x-ref="specBody" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
+            <!-- Sections are open by default and can be collapsed -->
+            <template x-for="(rows, category) in specs" :key="`${specsTitle}-${category}`">
+                <details open class="group border-b border-gray-200 last:border-b-0">
+                    <summary class="flex cursor-pointer list-none items-center justify-between py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                        <span x-text="category"></span>
+                        <svg class="size-4 text-gray-500 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </summary>
+                    <dl class="pb-4">
+                        <template x-for="row in rows">
+                            <div class="flex justify-between gap-6 border-t border-gray-100 py-2.5 text-sm">
+                                <dt x-text="row.spec_title" class="capitalize text-gray-500"></dt>
+                                <dd x-text="row.vs_value" class="max-w-[60%] text-right text-gray-900"></dd>
+                            </div>
+                        </template>
+                    </dl>
+                </details>
+            </template>
+            <p x-show="Object.keys(specs).length === 0" class="py-10 text-center text-sm text-gray-500">
+                Specifications for this variant are not available yet.
+            </p>
+        </div>
+    </dialog>
 </div>
 
 <!-- At the bottom before </body> -->

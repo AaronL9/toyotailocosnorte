@@ -24,6 +24,18 @@
   display: none !important;
 }
 
+/* Keep the page still while the specifications dialog is open */
+html:has(#spec-dialog[open]) {
+  overflow: hidden;
+}
+
+@keyframes color-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 @theme inline {
   --color-primary-50: #fafafa;
   --color-primary-100: #f5f5f5;

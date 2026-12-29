@@ -1,34 +1,110 @@
 import axios from "axios";
-import { HSStaticMethods } from "preline";
 import Swal from "sweetalert2";
+
+type VariantColor = { name: string; hex: string; image: string };
+
+type Variant = {
+  id: number;
+  model: string;
+  image: string;
+  showPrice: boolean;
+  price: string;
+  priceMonth: string;
+  colors: VariantColor[];
+};
 
 /**
  * Vehicle (single) showroom page: Alpine component for the vehicle detail view.
- * Provides showAccordionModal() to open the SweetAlert2 Preline accordion template.
+ * Provides showSpecs() to open the specifications <dialog>.
  */
 export default function VehiclePage() {
-  Alpine.data("vehiclePage", () => ({
+  /**
+   * Photo + color swatches of one variant. Used by the featured vehicle at the
+   * top of the page and by every variant card.
+   */
+  Alpine.data("variantViewer", (initial: Variant) => ({
+    variant: initial,
+    // -1 when the primary photo has no color assigned
+    colorIndex: initial.colors.findIndex((color) => color.image === initial.image),
+    isLoading: true,
 
-    showAccordionModal(data: any) {
+    get image(): string {
+      return this.variant.colors[this.colorIndex]?.image ?? this.variant.image;
+    },
 
-      Alpine.store('fullSpec', data);
+    get colorName(): string {
+      return this.variant.colors[this.colorIndex]?.name ?? "";
+    },
 
-      // for (const [key, val] of Object.entries(data)) {
-      //   console.log(key, val);
-      // }
+    show(variant: Variant, colorIndex: number) {
+      const previousImage = this.image;
+      this.variant = variant;
+      this.colorIndex = colorIndex;
+      // An unchanged src never fires "load", so only show the spinner on a real change
+      if (this.image !== previousImage) this.isLoading = true;
+    },
 
-      Swal.fire({
-        template: "#swal-vehicles-accordion",
-        showConfirmButton: false,
-        customClass: {
-          popup: "w-full max-w-2xl bg-white rounded-lg shadow-md p-0 overflow-hidden",
-          htmlContainer: "p-2!",
-          footer: "border-t border-gray-200 pt-4 pb-4 px-6",
-        },
+    pickColor(index: number) {
+      this.show(this.variant, index);
+    },
+  }));
 
-        didOpen: () => {
-          HSStaticMethods.autoInit('accordion');
-        },
+  /** Variant cards carousel: native scroll-snap (swipeable) with previous/next buttons. */
+  Alpine.data("variantSlider", () => ({
+    atStart: true,
+    atEnd: true,
+
+    init() {
+      // also fires once on observe, and again when the cards are laid out or resized
+      new ResizeObserver(() => this.update()).observe(this.$refs.track);
+    },
+
+    update() {
+      const { scrollLeft, scrollWidth, clientWidth } = this.$refs.track;
+      this.atStart = scrollLeft <= 1;
+      this.atEnd = scrollLeft + clientWidth >= scrollWidth - 1;
+    },
+
+    /** Scroll by one card; direction is -1 (previous) or 1 (next). */
+    slide(direction: number) {
+      const track = this.$refs.track;
+      const card = track.querySelector<HTMLElement>(":scope > div");
+      if (!card) return;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      track.scrollBy({ left: direction * (card.offsetWidth + gap) });
+    },
+  }));
+
+  Alpine.data("vehiclePage", (variants: Variant[], selectedId: number) => ({
+    variants,
+    selectedId,
+
+    findVariant(id: number) {
+      return this.variants.find((variant) => variant.id === id);
+    },
+
+    /** Feature a variant (in the color picked on its card) at the top of the page. */
+    selectVariant(variant: Variant, colorIndex: number) {
+      this.selectedId = variant.id;
+      window.dispatchEvent(new CustomEvent("variant-selected", { detail: { variant, colorIndex } }));
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("vehicle-overview")?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+
+    specsTitle: "",
+    specs: {} as Record<string, { spec_title: string; vs_value: string }[]>,
+
+    /** Open the specifications dialog of one variant, scrolled to the top. */
+    showSpecs(title: string, specs: Record<string, { spec_title: string; vs_value: string }[]>) {
+      this.specsTitle = title;
+      this.specs = specs;
+      this.$nextTick(() => {
+        (this.$refs.specDialog as HTMLDialogElement).showModal();
+        this.$refs.specBody.scrollTop = 0;
       });
     },
 
