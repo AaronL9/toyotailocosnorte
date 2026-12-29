@@ -269,43 +269,41 @@ $homeEscape = static function ($value) {
 
     <div class="max-w-7xl mx-auto w-full">
         <!-- Carousel -->
-        <div id="hs-carousel" class="relative" data-hs-carousel='{"loadingClasses": "opacity-0", "dotsItemClasses": "hs-carousel-active:bg-blue-700 hs-carousel-active:border-blue-700 size-3 border border-gray-400 rounded-full cursor-pointer", "isAutoPlay": true, "isInfiniteLoop": true, "slidesQty": {"xs": 1,"sm": 3}}'>
+        <div id="hs-carousel" class="relative px-12 md:px-16" data-hs-carousel='{"loadingClasses": "opacity-0", "dotsItemClasses": "hs-carousel-active:bg-blue-700 hs-carousel-active:border-blue-700 size-3 border border-gray-400 rounded-full cursor-pointer", "isAutoPlay": true, "isInfiniteLoop": true, "slidesQty": {"xs": 1,"sm": 3}}'>
             <div class="hs-carousel relative w-full overflow-hidden">
                 <!-- Carousel body -->
-                <div class="hs-carousel-body flex flex-nowrap relative transition-transform duration-700 -mx-1 opacity-0">
+                <div class="hs-carousel-body flex flex-nowrap relative transition-transform duration-700 opacity-0">
                     <?php foreach ($agents as $agent): ?>
-                        <div class="hs-carousel-slide px-1">
-                            <div class="group flex flex-col h-full bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
-                                <!-- Photo -->
-                                <div class="relative w-full overflow-hidden bg-gray-100 aspect-square">
-                                    <?php if (!empty($agent->agent_photo)): ?>
-                                        <img src="/img/agents/<?= esc($agent->agent_photo) ?>"
-                                            alt="<?= esc($agent->agent_fname . ' ' . $agent->agent_lname) ?>"
-                                            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                                    <?php else: ?>
-                                        <div class="absolute inset-0 flex items-center justify-center">
-                                            <svg class="size-16 text-gray-300" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-                                                fill="currentColor">
-                                                <path fill-rule="evenodd"
-                                                    d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
-                                                    clip-rule="evenodd" />
-                                            </svg>
-                                        </div>
-                                    <?php endif; ?>
+                        <div class="hs-carousel-slide px-2">
+                            <div class="group relative flex flex-col items-center h-full overflow-hidden bg-gradient-to-b from-red-50 to-white to-50% border border-gray-200 rounded-2xl px-4 py-8 text-center transition-colors duration-300 hover:border-red-300">
+                                <!-- Photo (initials sit underneath and show if the image is missing) -->
+                                <?php $initials = mb_strtoupper(mb_substr(trim($agent->agent_fname ?? ''), 0, 1) . mb_substr(trim($agent->agent_lname ?? ''), 0, 1)); ?>
+                                <div class="shrink-0 rounded-full bg-gradient-to-br from-red-600 via-red-400 to-gray-200 p-[3px]">
+                                    <div class="relative size-28 lg:size-32 overflow-hidden rounded-full border-4 border-white bg-red-50">
+                                        <span class="absolute inset-0 flex items-center justify-center text-3xl font-semibold tracking-wide text-red-600" aria-hidden="true"><?= esc($initials) ?></span>
+                                        <?php if (!empty($agent->agent_photo)): ?>
+                                            <img src="/img/agents/<?= esc($agent->agent_photo) ?>"
+                                                alt="<?= esc($agent->agent_fname . ' ' . $agent->agent_lname) ?>"
+                                                onerror="this.remove()"
+                                                class="absolute inset-0 h-full w-full bg-white object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
 
                                 <!-- Info -->
-                                <div class="flex flex-col flex-1 px-4 py-4">
-                                    <h3 class="text-sm font-bold text-gray-900 leading-tight mb-2">
+                                <div class="flex flex-col items-center flex-1 w-full min-w-0 mt-5">
+                                    <h3 class="text-base font-semibold text-gray-900 leading-snug">
                                         <?= esc($agent->agent_fname . ' ' . (!empty($agent->agent_mname) ? $agent->agent_mname . ' ' : '') . $agent->agent_lname) ?>
                                     </h3>
 
+                                    <span class="mt-3 mb-4 h-0.5 w-8 rounded-full bg-red-600 transition-all duration-300 group-hover:w-16" aria-hidden="true"></span>
+
                                     <!-- Contact -->
-                                    <div class="flex flex-col gap-y-1.5 mt-auto">
+                                    <div class="flex flex-col items-center gap-y-1.5 w-full min-w-0">
                                         <?php if (!empty($agent->agent_contact)): ?>
                                             <a href="tel:<?= esc($agent->agent_contact) ?>"
-                                                class="inline-flex items-center gap-x-2 text-xs text-gray-500 hover:text-gray-800 transition-colors">
-                                                <svg class="size-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                class="inline-flex items-center gap-x-2 text-xs text-gray-600 hover:text-red-600 transition-colors">
+                                                <svg class="size-3.5 shrink-0 text-red-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                                     stroke-linecap="round" stroke-linejoin="round">
                                                     <path
@@ -317,14 +315,14 @@ $homeEscape = static function ($value) {
 
                                         <?php if (!empty($agent->agent_email)): ?>
                                             <a href="mailto:<?= esc($agent->agent_email) ?>"
-                                                class="inline-flex items-center gap-x-2 text-xs text-gray-500 hover:text-gray-800 transition-colors truncate">
-                                                <svg class="size-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                class="inline-flex items-center gap-x-2 max-w-full text-xs text-gray-600 hover:text-red-600 transition-colors">
+                                                <svg class="size-3.5 shrink-0 text-red-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                                     stroke-linecap="round" stroke-linejoin="round">
                                                     <rect width="20" height="16" x="2" y="4" rx="2" />
                                                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                                 </svg>
-                                                <span class="truncate"><?= esc($agent->agent_email) ?></span>
+                                                <span class="truncate lowercase"><?= esc($agent->agent_email) ?></span>
                                             </a>
                                         <?php endif; ?>
                                     </div>
@@ -332,10 +330,10 @@ $homeEscape = static function ($value) {
                                     <!-- Social Links -->
                                     <?php $hasSocial = !empty($agent->agent_fb) || !empty($agent->agent_ig) || !empty($agent->agent_tw); ?>
                                     <?php if ($hasSocial): ?>
-                                        <div class="flex items-center gap-x-3 mt-4 pt-3 border-t border-gray-100">
+                                        <div class="flex items-center justify-center gap-x-2 mt-auto pt-5">
                                             <?php if (!empty($agent->agent_fb)): ?>
                                                 <a href="<?= esc($agent->agent_fb) ?>" target="_blank" rel="noopener noreferrer"
-                                                    class="text-gray-400 hover:text-blue-600 transition-colors" aria-label="Facebook">
+                                                    class="inline-flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-blue-600 hover:text-white transition-colors" aria-label="Facebook">
                                                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                                                         fill="currentColor">
                                                         <path
@@ -345,7 +343,7 @@ $homeEscape = static function ($value) {
                                             <?php endif; ?>
                                             <?php if (!empty($agent->agent_ig)): ?>
                                                 <a href="<?= esc($agent->agent_ig) ?>" target="_blank" rel="noopener noreferrer"
-                                                    class="text-gray-400 hover:text-pink-500 transition-colors" aria-label="Instagram">
+                                                    class="inline-flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-pink-500 hover:text-white transition-colors" aria-label="Instagram">
                                                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                                                         fill="currentColor">
                                                         <path
@@ -355,7 +353,7 @@ $homeEscape = static function ($value) {
                                             <?php endif; ?>
                                             <?php if (!empty($agent->agent_tw)): ?>
                                                 <a href="<?= esc($agent->agent_tw) ?>" target="_blank" rel="noopener noreferrer"
-                                                    class="text-gray-400 hover:text-sky-500 transition-colors" aria-label="Twitter / X">
+                                                    class="inline-flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-sky-500 hover:text-white transition-colors" aria-label="Twitter / X">
                                                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
                                                         fill="currentColor">
                                                         <path
@@ -374,7 +372,7 @@ $homeEscape = static function ($value) {
             </div>
 
             <!-- Arrows -->
-            <button type="button" class="hs-carousel-prev hs-carousel-disabled:opacity-50 hs-carousel-disabled:cursor-default absolute top-1/2 left-2 inline-flex justify-center items-center size-10 bg-white text-gray-800 rounded-full shadow-sm hover:bg-gray-50 -translate-y-1/2 focus:outline-none">
+            <button type="button" class="hs-carousel-prev hs-carousel-disabled:opacity-50 hs-carousel-disabled:cursor-default absolute top-1/2 left-0 inline-flex justify-center items-center size-10 bg-white text-gray-800 rounded-full border border-gray-200 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white -translate-y-1/2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400">
                 <span class="text-2xl" aria-hidden="true">
                     <svg class="shrink-0 size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m15 18-6-6 6-6" />
@@ -382,7 +380,7 @@ $homeEscape = static function ($value) {
                 </span>
                 <span class="sr-only">Previous</span>
             </button>
-            <button type="button" class="hs-carousel-next hs-carousel-disabled:opacity-50 hs-carousel-disabled:cursor-default absolute top-1/2 right-2 inline-flex justify-center items-center size-10 bg-white text-gray-800 rounded-full shadow-sm hover:bg-gray-50 -translate-y-1/2 focus:outline-none">
+            <button type="button" class="hs-carousel-next hs-carousel-disabled:opacity-50 hs-carousel-disabled:cursor-default absolute top-1/2 right-0 inline-flex justify-center items-center size-10 bg-white text-gray-800 rounded-full border border-gray-200 transition-colors hover:border-red-600 hover:bg-red-600 hover:text-white -translate-y-1/2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400">
                 <span class="sr-only">Next</span>
                 <span class="text-2xl" aria-hidden="true">
                     <svg class="shrink-0 size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

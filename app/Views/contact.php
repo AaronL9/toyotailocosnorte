@@ -82,7 +82,7 @@
                                             <?= $contact->title ?>
                                         </dt>
                                         <dd class="mt-1">
-                                            <a href="tel:0776440112"
+                                            <a
                                                 class="text-sm text-zinc-200 underline-offset-4 hover:text-white hover:underline">
                                                 <?= $contact->value ?>
                                             </a>
