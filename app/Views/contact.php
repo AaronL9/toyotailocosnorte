@@ -53,7 +53,7 @@
                             </h4>
 
                             <p class="mt-2 text-sm leading-7 text-zinc-300">
-                                Ilocos Norte
+                                Brgy 16 San Marcos, San Nicolas, 2901 Ilocos Norte
                             </p>
                         </div>
                     </div>
@@ -110,7 +110,7 @@
                                 Email us
                             </h4>
 
-                            <a href="mailto:customercare@toyotailocossur.com"
+                            <a href="mailto:customercare@toyotailocosnorte.com"
                                 class="mt-2 block break-words text-sm leading-6 text-zinc-300 underline-offset-4 hover:text-white hover:underline">
                                 customercare@toyotailocosnorte.com
                             </a>

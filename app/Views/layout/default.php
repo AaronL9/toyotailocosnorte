@@ -95,64 +95,66 @@ $tags = $vite->tags(
     </main>
 
     <!-- FOOTER -->
-    <footer class="py-8 bg-black text-white mt-auto">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="grid grid-cols-5 md:grid-cols-5 items-start gap-6">
-                <div class="col-span-2">
-                    <img src="/static/toyota-ilocosnorte-white.png" class="h-14 bg-center w-auto" />
-                    <p class="text-gray-300 text-sm pt-2">
-                        Ilocos Norte, 2900
-                    </p>
+    <footer class="mt-auto border-t-4 bg-black text-white">
+        <div class="mx-auto max-w-7xl px-6">
+            <div class="grid grid-cols-2 gap-x-8 gap-y-10 py-12 md:grid-cols-3 lg:grid-cols-12">
+
+                <!-- Brand -->
+                <div class="col-span-2 md:col-span-3 lg:col-span-4">
+                    <a href="/" class="inline-block" aria-label="Home">
+                        <img src="/static/toyota-ilocosnorte-white.png" class="-my-4 -ml-4 h-20 w-auto max-w-none" alt="Toyota Ilocos Norte" />
+                    </a>
+                    <p class="mt-4 text-sm text-gray-300">Ilocos Norte, 2900</p>
                 </div>
-                <div>
-                    <h6 class="font-semibold text-sm mb-3 uppercase tracking-wide text-gray-400">
-                        Quick Links
-                    </h6>
-                    <ul class="space-y-1 text-sm">
-                        <li>
-                            <a href="/" class="text-gray-300 hover:text-white">Home</a>
-                        </li>
 
-                        <li>
-                            <a href="showroom" class="text-gray-300 hover:text-white">Showroom</a>
-                        </li>
-
-                        <li>
-                            <a href="about-us" class="text-gray-300 hover:text-white">About Us</a>
-                        </li>
-                        <li>
-                            <a href="contact" class="text-gray-300 hover:text-white">Contact Us</a>
-                        </li>
-                        <li>
-                            <a href="csr" class="text-gray-300 hover:text-white"> CSR </a>
-                        </li>
+                <!-- Quick links -->
+                <div class="lg:col-span-2">
+                    <h2 class="mb-4 text-sm font-semibold text-white">Quick Links</h2>
+                    <ul class="space-y-2.5 text-sm">
+                        <?php foreach ($links as $label => $url): ?>
+                            <li>
+                                <a href="<?= $url ?>" class="text-gray-300 hover:text-white hover:underline underline-offset-4"><?= $label ?></a>
+                            </li>
+                        <?php endforeach; ?>
                     </ul>
                 </div>
-                <div class="md:text-left">
-                    <h6 class="font-semibold text-sm mb-3 uppercase tracking-wide text-gray-400">
-                        Office Hours
-                    </h6>
-                    <div class="text-sm text-gray-300 space-y-1">
-                        <p>Monday – Saturday: 8:00 AM – 5:00 PM</p>
-                        <p>Sunday: Closed</p>
-                    </div>
+
+                <!-- Office hours -->
+                <div class="lg:col-span-3">
+                    <h2 class="mb-4 text-sm font-semibold text-white">Office Hours</h2>
+                    <dl class="space-y-4 text-sm">
+                        <div>
+                            <dt class="text-gray-400">Monday – Saturday</dt>
+                            <dd class="mt-1 text-gray-200">8:00 AM – 5:00 PM</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-400">Sunday</dt>
+                            <dd class="mt-1 text-gray-200">Closed</dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <div style="width: fit-content"
-                    class="w-25 text-gray-300 mt-5 flex flex-col justify-self-end items-end">
-                    <img class="h-40 m-auto" src="static/CORSeal.png">
-                    <a class="text-center w-full text-[10px]" href="privacy-policy">Privacy Policy</a>
+                <!-- Data privacy -->
+                <div class="col-span-2 md:col-span-1 lg:col-span-3">
+                    <h2 class="mb-4 text-sm font-semibold text-white">Data Privacy</h2>
+                    <div class="flex items-start gap-4">
+                        <img class="h-36 w-auto shrink-0" src="/static/CORSeal-trimmed.png"
+                            alt="National Privacy Commission DPO/DPS registration seal" />
+                        <div class="text-sm">
+                            <p class="text-gray-300">Registered with the National Privacy Commission</p>
+                            <a href="/privacy-policy"
+                                class="mt-3 inline-block text-white underline decoration-red-600 underline-offset-4 hover:decoration-white">Privacy Policy</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <hr class="my-6 border-red-600" />
-            <div class="flex flex-col md:flex-row justify-between items-center text-xs text-gray-400 gap-2">
+
+            <div class="flex flex-col gap-2 border-t border-white/15 py-6 text-xs text-gray-400 md:flex-row md:justify-between">
                 <p>© 2026 Toyota Ilocos Norte. All rights reserved.</p>
                 <p>Made with passion and commitment by BStech Solutions</p>
             </div>
         </div>
     </footer>
-
-
 
     <?= $tags->js ?>
 </body>
